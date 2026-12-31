@@ -1,7 +1,18 @@
+import os
+
 import torch
 from transformers import AutoTokenizer, AutoModelForSequenceClassification
 
-MODEL_DIR = "models/bert_phishing"
+# Local model folder (used on the development laptop).
+_BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+LOCAL_MODEL_DIR = os.path.join(_BASE_DIR, "models", "bert_phishing")
+
+# Hugging Face repo (used when the local folder does not exist, e.g. on Streamlit Cloud).
+HF_MODEL_ID = "dhiah/cyberphoria-distilbert"
+
+# Use the local folder when it exists, otherwise download from Hugging Face.
+MODEL_DIR = LOCAL_MODEL_DIR if os.path.isdir(LOCAL_MODEL_DIR) else HF_MODEL_ID
+
 _tokenizer = None
 _model = None
 

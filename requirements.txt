@@ -1,12 +1,14 @@
-streamlit
+--extra-index-url https://download.pytorch.org/whl/cpu
 torch
 transformers
-datasets
-scikit-learn
+streamlit
 pandas
-sqlalchemy
-pymysql
+plotly
 python-dotenv
+bcrypt
 dnspython
 tldextract
 rapidfuzz
+google-auth
+google-auth-oauthlib
+google-api-python-client
