@@ -1,0 +1,23 @@
+# Secrets and login files
+.env
+client_secret.json
+token.json
+tokens/
+.streamlit/secrets.toml
+
+# Local data
+cyberphoria.db
+*.db
+data/
+samples/
+
+# Model (hosted on Hugging Face instead)
+models/
+
+# Environment and cache
+venv/
+__pycache__/
+*.pyc
+
+# Old backups
+app_backup*.py

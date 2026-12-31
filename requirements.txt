@@ -1,0 +1,12 @@
+streamlit
+torch
+transformers
+datasets
+scikit-learn
+pandas
+sqlalchemy
+pymysql
+python-dotenv
+dnspython
+tldextract
+rapidfuzz
