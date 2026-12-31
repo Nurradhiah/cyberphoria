@@ -20,7 +20,8 @@ from src.database import (init_db, save_scan, get_scans, update_status,
                           delete_user, set_password, ensure_admin)
 from src.gmail_client import (get_service as get_gmail_service, fetch_recent_raw,
                               list_accounts, connect_account, remove_account,
-                              date_query, estimate_count)
+                              date_query, estimate_count,
+                              web_mode, get_auth_url, finish_connect)
 from src.reporter import report_scan, reported_ids
 
 load_dotenv()
@@ -207,6 +208,25 @@ def login_gate():
 
 
 login_gate()
+
+
+def handle_gmail_callback():
+    """Finish the Google sign-in when Google sends the admin back with a code."""
+    qp = st.query_params
+    if "code" not in qp or "state" not in qp:
+        return
+    code, state = qp["code"], qp["state"]
+    st.query_params.clear()
+    st.session_state["nav_page"] = "📬 Gmail"
+    try:
+        email = finish_connect(code, state)
+        st.session_state["toast_ok"] = f"Connected {email}"
+    except Exception as e:
+        st.session_state["gmail_connect_error"] = str(e)
+    st.rerun()
+
+
+handle_gmail_callback()
 
 # Show a notification that was queued before a rerun
 _queued = st.session_state.pop("toast", None)
@@ -555,6 +575,9 @@ def page_gmail():
          "CyberPhoria scans the emails in that range. Emails already scanned are skipped.")
 
     # ----- 1. accounts -----
+    _err = st.session_state.pop("gmail_connect_error", None)
+    if _err:
+        st.error(f"Could not connect: {_err}")
     accounts = list_accounts()
     legacy = (not accounts) and os.path.exists("token.json")
 
@@ -568,7 +591,14 @@ def page_gmail():
     else:
         a1.info("No Gmail account connected yet. Press Connect Gmail.")
 
-    if a2.button("➕ Connect Gmail", use_container_width=True):
+    if web_mode():
+        # Hosted app: send the admin to Google, which returns here with a code
+        try:
+            a2.link_button("➕ Connect Gmail", get_auth_url(),
+                           use_container_width=True)
+        except Exception as e:
+            st.error(f"Could not prepare the Google sign-in: {e}")
+    elif a2.button("➕ Connect Gmail", use_container_width=True):
         try:
             with st.spinner("A browser window will open. Sign in with your Google "
                             "account and press Allow..."):
@@ -963,6 +993,7 @@ with st.sidebar:
     page = st.radio("Navigate",
                     ["🔍 Scan email", "📬 Gmail", "📜 History & incidents",
                      "📊 Report", "👥 User accounts"],
+                    key="nav_page",
                     label_visibility="collapsed")
     st.divider()
 
@@ -972,9 +1003,9 @@ with st.sidebar:
     st.divider()
 
     st.markdown("**System status**")
-    model_ok = os.path.exists("models/bert_phishing")
-    st.caption(f"{'🟢' if model_ok else '🔴'} DistilBERT model "
-               f"{'loaded' if model_ok else 'not found'}")
+    model_local = os.path.exists("models/bert_phishing")
+    st.caption(f"🟢 DistilBERT model "
+               f"({'local' if model_local else 'Hugging Face'})")
     st.caption("🟢 Header analysis engine")
     st.caption("🟢 Database connected")
 
